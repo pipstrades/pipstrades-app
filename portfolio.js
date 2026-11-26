@@ -27,8 +27,8 @@ if (!isAuthenticated()) {
   window.location.href = '/';
 } else {
   const accountType = getAccountType();
-  els.accountTypeLabel.textContent = accountType === 'real' ? 'Real Account' : 'Demo Account';
-  els.avatarInitials.textContent = accountType === 'real' ? 'R' : 'D';
+  els.accountTypeLabel.textContent = accountType === 'real' ? 'Real Account' : accountType === 'simulated' ? 'Simulated Account' : 'Demo Account';
+  els.avatarInitials.textContent = accountType === 'real' ? 'R' : accountType === 'simulated' ? 'S' : 'D';
   startConnection();
 }
 

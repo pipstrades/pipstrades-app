@@ -1,28 +1,29 @@
-/**
- * Tracks whether the user wants to trade on their Demo or Real account.
- * Stored in sessionStorage so it's remembered across pages in this tab,
- * but resets when the browser session ends (same lifetime as the OAuth
- * token in tokenManager.js).
- */
+// Which account the app trades on: 'demo' | 'real' | 'simulated'.
+// 'simulated' only counts if the server has confirmed this user is on the
+// allow-list (see /api/sim/access). Otherwise it quietly resolves to demo.
 
-const STORAGE_KEY = 'deriv_account_type';
-const DEFAULT_TYPE = 'demo';
+const PREF_KEY = 'pipstrades_account_type';
+const ACCESS_KEY = 'pipstrades_sim_access';
 
-/**
- * @returns {'demo'|'real'}
- */
+function read(key) {
+  try { return sessionStorage.getItem(key); } catch (e) { return null; }
+}
+function write(key, value) {
+  try { sessionStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
+export function hasCheckedSimAccess() { return read(ACCESS_KEY) !== null; }
+export function isSimAllowed() { return read(ACCESS_KEY) === '1'; }
+export function setSimAllowed(allowed) { write(ACCESS_KEY, allowed ? '1' : '0'); }
+
 export function getAccountType() {
-  const stored = sessionStorage.getItem(STORAGE_KEY);
-  return stored === 'real' ? 'real' : DEFAULT_TYPE;
+  const stored = read(PREF_KEY);
+  if (stored === 'real') return 'real';
+  if (stored === 'simulated' && isSimAllowed()) return 'simulated';
+  return 'demo';
 }
 
-/**
- * @param {'demo'|'real'} type
- */
 export function setAccountType(type) {
-  sessionStorage.setItem(STORAGE_KEY, type === 'real' ? 'real' : 'demo');
-}
-
-export function isRealAccount() {
-  return getAccountType() === 'real';
+  if (type === 'simulated' && !isSimAllowed()) type = 'demo';
+  write(PREF_KEY, type === 'real' || type === 'simulated' ? type : 'demo');
 }

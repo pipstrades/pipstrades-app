@@ -333,6 +333,14 @@
           </span>
           <span class="switcher-check" id="realCheck" style="visibility: hidden;">✓</span>
         </div>
+        <div class="switcher-option" id="simOption" style="display:none;">
+          <span class="switcher-option-icon" style="background:#ffb347;">S</span>
+          <span class="switcher-option-text">
+            <span class="switcher-option-name">Simulated Account</span>
+            <span class="switcher-option-sub">Practice · no real money</span>
+          </span>
+          <span class="switcher-check" id="simCheck" style="visibility: hidden;">✓</span>
+        </div>
       </div>
     </div>
     <button id="logout">Log out</button>
@@ -387,6 +395,7 @@
   import { connect, send, disconnect } from '/src/core/connection/wsClient.js';
   import { on } from '/src/core/state/eventBus.js';
   import { getAccountType, setAccountType } from '/src/core/state/accountPreference.js';
+  import { checkSimAccess } from '/src/core/sim/simAccess.js';
 
   const statusText = document.getElementById('statusText');
   const balanceText = document.getElementById('balanceText');
@@ -398,14 +407,23 @@
   const switcherLabel = document.getElementById('switcherLabel');
   const demoOption = document.getElementById('demoOption');
   const realOption = document.getElementById('realOption');
+  const simOption = document.getElementById('simOption');
   const demoCheck = document.getElementById('demoCheck');
   const realCheck = document.getElementById('realCheck');
+  const simCheck = document.getElementById('simCheck');
 
   if (!isAuthenticated()) {
     // No valid session — bounce back to login.
     window.location.href = '/';
   } else {
+    init();
+  }
+
+  async function init() {
     statusText.textContent = 'Connected to Deriv';
+    // Server decides whether this user may see the Simulated account.
+    const simAllowed = await checkSimAccess();
+    if (simAllowed) simOption.style.display = 'flex';
     refreshSwitcherUI();
     startTradingConnection();
   }
@@ -414,7 +432,7 @@
     try {
       const token = getToken();
       await connect(token, getAccountType());
-      statusText.textContent = 'Connected · Live';
+      statusText.textContent = getAccountType() === 'simulated' ? 'Connected · Simulated' : 'Connected · Live';
       send({ balance: 1, subscribe: 1 });
     } catch (err) {
       console.error('Trading connection failed:', err);
@@ -424,12 +442,18 @@
 
   function refreshSwitcherUI() {
     const current = getAccountType();
-    const isReal = current === 'real';
-    switcherIcon.textContent = isReal ? 'R' : 'D';
-    switcherIcon.classList.toggle('real', isReal);
-    switcherLabel.textContent = isReal ? 'Real Account' : 'Demo Account';
-    demoCheck.style.visibility = isReal ? 'hidden' : 'visible';
-    realCheck.style.visibility = isReal ? 'visible' : 'hidden';
+    const view = {
+      demo: { icon: 'D', label: 'Demo Account' },
+      real: { icon: 'R', label: 'Real Account' },
+      simulated: { icon: 'S', label: 'Simulated Account' }
+    }[current];
+    switcherIcon.textContent = view.icon;
+    switcherIcon.classList.toggle('real', current === 'real');
+    switcherIcon.style.background = current === 'simulated' ? '#ffb347' : '';
+    switcherLabel.textContent = view.label;
+    demoCheck.style.visibility = current === 'demo' ? 'visible' : 'hidden';
+    realCheck.style.visibility = current === 'real' ? 'visible' : 'hidden';
+    simCheck.style.visibility = current === 'simulated' ? 'visible' : 'hidden';
   }
 
   switcherTrigger.addEventListener('click', () => {
@@ -466,6 +490,7 @@
 
   demoOption.addEventListener('click', () => switchAccount('demo'));
   realOption.addEventListener('click', () => switchAccount('real'));
+  simOption.addEventListener('click', () => switchAccount('simulated'));
 
   on('balance', (balance) => {
     balanceText.textContent = `${balance.balance} ${balance.currency}`;
