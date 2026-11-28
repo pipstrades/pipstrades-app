@@ -432,7 +432,7 @@
     try {
       const token = getToken();
       await connect(token, getAccountType());
-      statusText.textContent = getAccountType() === 'simulated' ? 'Connected · Simulated' : 'Connected · Live';
+      statusText.textContent = getAccountType() === 'simulated' ? 'Connected' : 'Connected · Live';
       send({ balance: 1, subscribe: 1 });
     } catch (err) {
       console.error('Trading connection failed:', err);
