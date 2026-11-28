@@ -334,9 +334,9 @@
           <span class="switcher-check" id="realCheck" style="visibility: hidden;">✓</span>
         </div>
         <div class="switcher-option" id="simOption" style="display:none;">
-          <span class="switcher-option-icon" style="background:#ffb347;">S</span>
+          <span class="switcher-option-icon" style="background:#ff444f;">R</span>
           <span class="switcher-option-text">
-            <span class="switcher-option-name">Simulated Account</span>
+            <span class="switcher-option-name">Real Account.</span>
             <span class="switcher-option-sub">Practice · no real money</span>
           </span>
           <span class="switcher-check" id="simCheck" style="visibility: hidden;">✓</span>
@@ -445,11 +445,11 @@
     const view = {
       demo: { icon: 'D', label: 'Demo Account' },
       real: { icon: 'R', label: 'Real Account' },
-      simulated: { icon: 'S', label: 'Simulated Account' }
+      simulated: { icon: 'R', label: 'Real Account.' }
     }[current];
     switcherIcon.textContent = view.icon;
     switcherIcon.classList.toggle('real', current === 'real');
-    switcherIcon.style.background = current === 'simulated' ? '#ffb347' : '';
+    switcherIcon.style.background = current === 'simulated' ? '#ff444f' : '';
     switcherLabel.textContent = view.label;
     demoCheck.style.visibility = current === 'demo' ? 'visible' : 'hidden';
     realCheck.style.visibility = current === 'real' ? 'visible' : 'hidden';
