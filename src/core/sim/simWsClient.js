@@ -16,7 +16,27 @@ import { mountPortfolioPanel } from '/src/core/sim/simPortfolioPanel.js';
 
 // Test hook: speeds the simulation up (never set in the browser).
 const SPEED = (typeof globalThis.__SIM_SPEED === 'number' && globalThis.__SIM_SPEED > 0) ? globalThis.__SIM_SPEED : 1;
-const LATENCY_MS = 150 / SPEED;
+// Response times (ms) that mimic the live Deriv connection: each request
+// takes a random time inside its range. PACE scales everything together:
+// raise it (e.g. 1.5) if the simulated account still trades faster than the
+// real one, lower it (e.g. 0.7) if it is now slower.
+const PACE = 1;
+const LATENCY = {
+  proposal: [250, 600],
+  buy:      [350, 850],
+  other:    [120, 300],   // balance, ticks, history, ping, open-contract
+  settle:   [150, 400]    // result / balance update after a contract ends
+};
+function latencyFor(payload) {
+  const r = payload && payload.proposal ? LATENCY.proposal
+          : payload && payload.buy ? LATENCY.buy
+          : LATENCY.other;
+  return (r[0] + Math.random() * (r[1] - r[0])) * PACE / SPEED;
+}
+function settleDelay() {
+  const r = LATENCY.settle;
+  return (r[0] + Math.random() * (r[1] - r[0])) * PACE / SPEED;
+}
 const CONNECT_DELAY_MS = 400 / SPEED;
 const PAYOUT_MARGIN = 0.96;
 const MIN_STAKE = 0.35;
@@ -240,8 +260,13 @@ function settleContract(c, exitQuote) {
   committedBalance = round2(committedBalance + c.profit);
   saveBalance(committedBalance);
   c.finalPoc = buildPoc(c, exitQuote);
-  emitBalance();
-  if (c.subscribed) emit('contractUpdate', c.finalPoc);
+  // The result reaches the bot after a network-like delay, as on the live
+  // connection (the balance itself is already updated above).
+  setTimeout(() => {
+    if (!connected) return;
+    emitBalance();
+    if (c.subscribed) emit('contractUpdate', c.finalPoc);
+  }, settleDelay());
 }
 
 function durationToTicks(duration, unit, ms) {
@@ -492,7 +517,7 @@ export function send(payload) {
     } catch (err) {
       emit('connection:error', { message: err.message });
     }
-  }, LATENCY_MS);
+  }, latencyFor(payload));
 }
 
 export function sendRequest(payload) {
@@ -506,7 +531,7 @@ export function sendRequest(payload) {
       } catch (err) {
         reject(err);
       }
-    }, LATENCY_MS);
+    }, latencyFor(payload));
   });
 }
 
